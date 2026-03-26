@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Identifying &amp; Solving Proportions — Worksheet — Mr. Omar</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.9/babel.min.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    min-height: 100vh;
+    background: #0B1F3A;
+    color: #fff;
+    font-family: 'DM Sans', 'Segoe UI', system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  input:focus, textarea:focus { outline: none; border-color: #1F6FEB !important; }
+  button { font-family: inherit; }
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 999px; }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes popIn { from { opacity: 0; transform: scale(0.85); } to { opacity: 1; transform: scale(1); } }
+  @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+  @keyframes shimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
+  @keyframes float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel">
+const { useState, useEffect, useRef } = React;
+
+// ─── THEME ────────────────────────────────────────────────────────────────────
+const C = {
+  navy: "#0B1F3A", blue: "#1F6FEB", teal: "#0F766E", orange: "#F59E0B",
+  gold: "#FBBF24", sky: "#60A5FA", ink: "#111827", muted: "#4B5563",
+  paper: "#F8FAFC", coral: "#ef476f", green: "#06d6a0", mint: "#34d399",
+  red: "#DC2626", emerald: "#16A34A",
+};
+
+const SECTIONS = ["welcome","warmup","vocab","identify","crossproduct","solve","scalefactor","realworld","mixed","exit","results"];
+
+// ─── QUESTION DATA ────────────────────────────────────────────────────────────
+
+const WARMUP_QUESTIONS = [
+  { question: "A store sells 6 apples for $3. What is the unit price?", options: ["$0.25 per apple", "$0.50 per apple", "$2.00 per apple", "$3.00 per apple"], correct: 1, explanation: "$3 ÷ 6 = $0.50 per apple" },
+  { question: "Another store sells 10 apples for $5. What is the unit price?", options: ["$0.25 per apple", "$2.00 per apple", "$0.50 per apple", "$5.00 per apple"], correct: 2, explanation: "$5 ÷ 10 = $0.50 per apple" },
+  { question: "Both stores have the same unit price ($0.50). What does this tell us about the ratios 6/3 and 10/5?", options: ["They are different ratios", "They are equivalent (proportional)", "We can't compare them", "One is bigger"], correct: 1, explanation: "Same unit rate means the ratios are equivalent — they form a PROPORTION!" },
+];
+
+const VOCAB_QUESTIONS = [
+  { term: "Proportion", options: ["A ratio that is greater than 1", "A statement that two ratios are equal", "The difference between two fractions", "A rate with different units"], correct: 1 },
+  { term: "Cross Products", options: ["Adding the tops and bottoms of fractions", "Multiplying diagonally across an equation of two fractions", "Dividing both sides by the same number", "Subtracting fractions"], correct: 1 },
+  { term: "Scale Factor", options: ["The number you add to both parts of a ratio", "The sum of a ratio's terms", "The number you multiply both parts of a ratio by to get an equivalent ratio", "The denominator of a fraction"], correct: 2 },
+  { term: "Equivalent Ratios", options: ["Ratios that use the same numbers", "Ratios that look different but simplify to the same value", "Ratios that are next to each other", "Any two fractions"], correct: 1 },
+  { term: "Simplify", options: ["Make a fraction bigger", "Write a fraction in lowest terms by dividing top and bottom by their GCF", "Multiply both parts by 2", "Cross multiply two fractions"], correct: 1 },
+];
+
+const IDENTIFY_QUESTIONS = [
+  { ratioA: [2, 3], ratioB: [8, 12], proportional: true, explanation: "2/3 = 8/12 because 8÷4=2 and 12÷4=3. Both simplify to 2/3." },
+  { ratioA: [4, 5], ratioB: [12, 15], proportional: true, explanation: "4/5 = 12/15 because both simplify to 4/5 (divide 12 and 15 by 3)." },
+  { ratioA: [3, 7], ratioB: [9, 14], proportional: false, explanation: "3/7 stays as 3/7, but 9/14 stays as 9/14. They are NOT equal." },
+  { ratioA: [6, 10], ratioB: [9, 15], proportional: true, explanation: "6/10 = 3/5 and 9/15 = 3/5. They are equal!" },
+  { ratioA: [5, 8], ratioB: [15, 20], proportional: false, explanation: "5/8 stays as 5/8, but 15/20 = 3/4. 5/8 ≠ 3/4." },
+  { ratioA: [7, 2], ratioB: [21, 6], proportional: true, explanation: "7/2 = 21/6 because 21÷3=7 and 6÷3=2." },
+];
+
+const CROSS_PRODUCT_QUESTIONS = [
+  { ratioA: [3, 4], ratioB: [9, 12], crossA: 36, crossB: 36, proportional: true },
+  { ratioA: [5, 6], ratioB: [10, 15], crossA: 75, crossB: 60, proportional: false },
+  { ratioA: [8, 14], ratioB: [12, 21], crossA: 168, crossB: 168, proportional: true },
+  { ratioA: [7, 9], ratioB: [14, 27], crossA: 189, crossB: 126, proportional: false },
+  { ratioA: [6, 8], ratioB: [15, 20], crossA: 120, crossB: 120, proportional: true },
+];
+
+const SOLVE_PROPORTIONS = [
+  { a: 2, b: 5, d: 15, answer: 6, work: "2 × 15 = 5 × n → 30 = 5n → n = 6" },
+  { a: 3, b: 4, d: 20, answer: 15, work: "3 × 20 = 4 × n → 60 = 4n → n = 15" },
+  { a: 7, b: 10, d: 30, answer: 21, work: "7 × 30 = 10 × n → 210 = 10n → n = 21" },
+  { a: 4, b: 9, d: 36, answer: 16, work: "4 × 36 = 9 × n → 144 = 9n → n = 16" },
+  { a: 5, b: 8, d: 24, answer: 15, work: "5 × 24 = 8 × n → 120 = 8n → n = 15" },
+];
+
+const SCALE_FACTOR_QUESTIONS = [
+  { from: [2, 6], to: [6, "?"], factor: 3, answer: 18, explanation: "Scale factor ×3 (2×3=6), so 6×3 = 18" },
+  { from: [5, 8], to: [20, "?"], factor: 4, answer: 32, explanation: "Scale factor ×4 (5×4=20), so 8×4 = 32" },
+  { from: [3, 7], to: [15, "?"], factor: 5, answer: 35, explanation: "Scale factor ×5 (3×5=15), so 7×5 = 35" },
+  { from: [4, 10], to: ["?", 30], factor: 3, answer: 12, explanation: "Scale factor ×3 (10×3=30), so 4×3 = 12" },
+];
+
+const REALWORLD_PROBLEMS = [
+  { scenario: "A recipe calls for 3 cups of flour for every 2 cups of sugar. If you use 12 cups of flour, how many cups of sugar do you need?", icon: "🧁", answer: "8", unit: "cups of sugar", work: "3/2 = 12/n → 3n = 24 → n = 8" },
+  { scenario: "A car travels 200 miles on 8 gallons of gas. How many miles can it travel on 14 gallons?", icon: "🚗", answer: "350", unit: "miles", work: "200/8 = n/14 → 200×14 = 8n → 2800 = 8n → n = 350" },
+  { scenario: "On a map, 2 inches represents 50 miles. If two cities are 7 inches apart on the map, what is the actual distance?", icon: "🗺️", answer: "175", unit: "miles", work: "2/50 = 7/n → 2n = 350 → n = 175" },
+  { scenario: "A factory makes 45 toys in 5 hours. At the same rate, how many toys can it make in 9 hours?", icon: "🏭", answer: "81", unit: "toys", work: "45/5 = n/9 → 45×9 = 5n → 405 = 5n → n = 81" },
+];
+
+const MIXED_PRACTICE = [
+  { question: "Which of the following is a proportion?", options: ["3/4 = 6/9", "2/5 = 6/15", "4/7 = 8/12", "1/3 = 4/9"], correct: 1 },
+  { question: "If 4/6 = x/15, what is x?", options: ["8", "10", "12", "9"], correct: 1 },
+  { question: "What are the cross products of 5/8 and 15/24?", options: ["5×24=120 and 8×15=120", "5×15=75 and 8×24=192", "5×8=40 and 15×24=360", "5+24=29 and 8+15=23"], correct: 0 },
+  { question: "A proportion is:", options: ["Any two fractions next to each other", "Two ratios that are NOT equal", "A statement that two ratios are equal", "A fraction greater than 1"], correct: 2 },
+  { question: "If 12 cookies cost $8, how much do 30 cookies cost?", options: ["$15", "$18", "$20", "$24"], correct: 2 },
+  { question: "Which pair is NOT proportional?", options: ["3:5 and 9:15", "4:7 and 12:21", "2:9 and 6:18", "6:8 and 15:20"], correct: 2 },
+  { question: "In the proportion a/b = c/d, the cross products are:", options: ["a×b and c×d", "a×c and b×d", "a×d and b×c", "a+d and b+c"], correct: 2 },
+  { question: "The scale factor from 4/5 to 16/20 is:", options: ["×2", "×3", "×4", "×5"], correct: 2 },
+];
+
+const EXIT_TICKET = [
+  { type: "mc", question: "Are 8/14 and 12/21 proportional? (Use cross products)", options: ["Yes — 8×21=168 and 14×12=168", "No — 8×21=128 and 14×12=196", "Yes — 8+21 = 14+12", "No — they have different numbers"], correct: 0 },
+  { type: "fill", question: "Solve: 6/10 = n/25. What is n?", answer: "15" },
+  { type: "mc", question: "A proportion is ___.", options: ["two unequal ratios", "a statement that two ratios are equal", "the same as a unit rate", "any fraction"], correct: 1 },
+  { type: "fill", question: "Cross products of 3/5 and 9/15: What is 3 × 15?", answer: "45" },
+  { type: "mc", question: "After cross multiplying to solve a proportion, you should:", options: ["Add the products", "Subtract the products", "Divide to isolate the variable", "Multiply again"], correct: 2 },
+];
+
+// ─── UTILITY ──────────────────────────────────────────────────────────────────
+
+function generateCode(name, scores) {
+  const total = Object.values(scores).reduce((a, b) => a + b, 0);
+  const ts = Date.now().toString(36).slice(-4).toUpperCase();
+  const initials = name.trim().split(/\s+/).map(w => w[0]).join("").toUpperCase().slice(0, 3);
+  return `${initials}-L2-${total}-${ts}`;
+}
+
+// ─── SHARED COMPONENTS ───────────────────────────────────────────────────────
+
+const nextBtnStyle = {
+  padding: "14px 40px", fontSize: 15, fontWeight: 800, letterSpacing: ".04em",
+  border: "none", borderRadius: 999, cursor: "pointer", textTransform: "uppercase",
+  background: `linear-gradient(135deg, ${C.teal}, ${C.blue})`, color: "#fff",
+  transition: "all .3s", boxShadow: "0 4px 20px rgba(31,111,235,0.3)",
+};
+const checkBtnStyle = (color) => ({
+  marginTop: 8, padding: "8px 24px", fontSize: 12, fontWeight: 700,
+  border: `1px solid ${color}`, borderRadius: 999, background: "transparent",
+  color, cursor: "pointer", transition: "all .2s",
+});
+const inputStyle = {
+  padding: "10px 14px", fontSize: 17, fontWeight: 800, fontFamily: "'JetBrains Mono',monospace",
+  background: "rgba(255,255,255,0.05)", borderRadius: 10, color: "#fff", width: 110, textAlign: "center",
+  border: "1px solid rgba(255,255,255,0.15)",
+};
+
+function ProgressBar({ current, total }) {
+  const pct = Math.round((current / (total - 1)) * 100);
+  return (
+    <div style={{ width: "100%", background: "rgba(255,255,255,0.06)", borderRadius: 999, height: 8, overflow: "hidden" }}>
+      <div style={{ width: pct + "%", height: "100%", background: `linear-gradient(90deg, ${C.teal}, ${C.blue}, ${C.orange})`, borderRadius: 999, transition: "width 0.5s cubic-bezier(.4,0,.2,1)" }} />
+    </div>
+  );
+}
+
+function SectionNav({ idx, onNav }) {
+  const labels = { welcome: "Start", warmup: "Warm Up", vocab: "Vocab", identify: "Identify", crossproduct: "Cross ×", solve: "Solve", scalefactor: "Scale", realworld: "Real World", mixed: "Mixed", exit: "Exit", results: "Results" };
+  return (
+    <div style={{ display: "flex", gap: 4, flexWrap: "wrap", justifyContent: "center", marginBottom: 4 }}>
+      {SECTIONS.map((s, i) => (
+        <button key={s} onClick={() => onNav(i)} style={{
+          padding: "5px 9px", fontSize: 9.5, fontWeight: i === idx ? 800 : 500, letterSpacing: ".03em",
+          border: "none", borderRadius: 999, cursor: "pointer",
+          background: i === idx ? `linear-gradient(135deg,${C.teal},${C.blue})` : "rgba(255,255,255,0.06)",
+          color: i === idx ? "#fff" : "rgba(255,255,255,0.4)", transition: "all .25s", textTransform: "uppercase",
+        }}>{labels[s]}</button>
+      ))}
+    </div>
+  );
+}
+
+function SectionHeader({ icon, title, subtitle }) {
+  return (
+    <div style={{ marginBottom: 28, animation: "fadeUp .5s ease" }}>
+      <div style={{ fontSize: 36, marginBottom: 8 }}>{icon}</div>
+      <h2 style={{ fontSize: 24, fontWeight: 900, color: "#fff", marginBottom: 6, lineHeight: 1.2 }}>{title}</h2>
+      <p style={{ fontSize: 14, color: "rgba(255,255,255,0.5)", lineHeight: 1.5 }}>{subtitle}</p>
+    </div>
+  );
+}
+
+function OptionButton({ text, selected, correct, revealed, onClick }) {
+  let bg = "rgba(255,255,255,0.04)", border = "1px solid rgba(255,255,255,0.1)", color = "rgba(255,255,255,0.85)";
+  if (selected && !revealed) { bg = `rgba(31,111,235,0.15)`; border = `1px solid ${C.blue}`; color = "#fff"; }
+  if (revealed && selected && correct) { bg = "rgba(6,214,160,0.18)"; border = `1px solid ${C.green}`; color = C.green; }
+  if (revealed && selected && !correct) { bg = "rgba(239,71,111,0.18)"; border = `1px solid ${C.coral}`; color = C.coral; }
+  if (revealed && !selected && correct) { bg = "rgba(6,214,160,0.08)"; border = `1px solid rgba(6,214,160,0.4)`; color = C.green; }
+  return (
+    <button onClick={onClick} disabled={revealed} style={{
+      display: "block", width: "100%", textAlign: "left", padding: "12px 16px", fontSize: 14, lineHeight: 1.45,
+      fontFamily: "'DM Sans',sans-serif", background: bg, border, color, borderRadius: 10,
+      cursor: revealed ? "default" : "pointer", transition: "all .2s", marginBottom: 8,
+    }}>
+      {text}
+      {revealed && selected && correct && <span style={{ float: "right" }}>✓</span>}
+      {revealed && selected && !correct && <span style={{ float: "right" }}>✗</span>}
+    </button>
+  );
+}
+
+function Callout({ color, title, children, style: s }) {
+  return (
+    <div style={{ background: color + "12", border: `1px solid ${color}40`, borderRadius: 12, padding: "14px 18px", marginBottom: 14, ...s }}>
+      {title && <div style={{ fontSize: 11, fontWeight: 800, color, textTransform: "uppercase", letterSpacing: ".08em", marginBottom: 8 }}>{title}</div>}
+      <div style={{ fontSize: 14, color: "rgba(255,255,255,0.8)", lineHeight: 1.6 }}>{children}</div>
+    </div>
+  );
+}
+
+function FractionDisplay({ top, bottom, color = "#fff", size = 22 }) {
+  return (
+    <span style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", margin: "0 6px", verticalAlign: "middle" }}>
+      <span style={{ fontSize: size, fontWeight: 800, color, fontFamily: "'JetBrains Mono',monospace", lineHeight: 1.1 }}>{top}</span>
+      <span style={{ width: "100%", minWidth: 24, height: 2, background: color, margin: "2px 0", borderRadius: 2 }} />
+      <span style={{ fontSize: size, fontWeight: 800, color, fontFamily: "'JetBrains Mono',monospace", lineHeight: 1.1 }}>{bottom}</span>
+    </span>
+  );
+}
+
+function CrossProductVisual({ a, b, cc, d, showResult, proportional }) {
+  return (
+    <div style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", padding: "12px 20px", background: "rgba(255,255,255,0.03)", borderRadius: 12, border: "1px solid rgba(255,255,255,0.08)" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
+        <FractionDisplay top={a} bottom={b} color={C.blue} />
+        <span style={{ fontSize: 20, fontWeight: 800, color: "rgba(255,255,255,0.4)" }}>=</span>
+        <FractionDisplay top={cc} bottom={d} color={C.orange} />
+      </div>
+      {showResult && (
+        <div style={{ marginTop: 12, display: "flex", gap: 16, alignItems: "center", animation: "popIn .4s ease" }}>
+          <div style={{ textAlign: "center" }}>
+            <div style={{ fontSize: 11, color: C.blue, fontWeight: 700, marginBottom: 2 }}>{a} × {d}</div>
+            <div style={{ fontSize: 18, fontWeight: 900, color: C.blue, fontFamily: "'JetBrains Mono',monospace" }}>{a * d}</div>
+          </div>
+          <div style={{ fontSize: 16, fontWeight: 800, color: proportional ? C.green : C.coral }}>
+            {proportional ? "=" : "≠"}
+          </div>
+          <div style={{ textAlign: "center" }}>
+            <div style={{ fontSize: 11, color: C.orange, fontWeight: 700, marginBottom: 2 }}>{b} × {cc}</div>
+            <div style={{ fontSize: 18, fontWeight: 900, color: C.orange, fontFamily: "'JetBrains Mono',monospace" }}>{b * cc}</div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─── WELCOME ──────────────────────────────────────────────────────────────────
+
+function Welcome({ onNext, studentName, setStudentName }) {
+  return (
+    <div style={{ textAlign: "center", maxWidth: 520, margin: "0 auto", animation: "fadeUp .6s ease" }}>
+      <div style={{ fontSize: 64, marginBottom: 12, animation: "float 3s ease-in-out infinite" }}>⚖️</div>
+      <h1 style={{ fontSize: 34, fontWeight: 900, lineHeight: 1.15, marginBottom: 8 }}>
+        <span style={{ background: `linear-gradient(135deg, ${C.sky}, ${C.teal}, ${C.orange})`, WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>Identifying & Solving</span>
+        <br />
+        <span style={{ background: `linear-gradient(135deg, ${C.orange}, ${C.blue})`, WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>Proportions</span>
+      </h1>
+      <p style={{ color: "rgba(255,255,255,0.45)", fontSize: 14, marginBottom: 6 }}>Lesson 2 Worksheet — Grade 6 Math</p>
+      <p style={{ color: "rgba(255,255,255,0.35)", fontSize: 13, marginBottom: 32 }}>Mr. Omar · Austin Peace Academy</p>
+
+      <Callout color={C.teal} title="What you'll practice">
+        Identifying proportional ratios · Using cross products · Solving for unknowns · Scale factors · Real-world proportion problems
+      </Callout>
+      <Callout color={C.orange} title="Prerequisites">
+        You should already know how to write ratios and find unit rates (Lesson 1). This lesson builds on those skills!
+      </Callout>
+
+      <div style={{ margin: "28px 0" }}>
+        <label style={{ display: "block", fontSize: 13, fontWeight: 700, color: "rgba(255,255,255,0.5)", marginBottom: 8, textTransform: "uppercase", letterSpacing: ".06em" }}>Enter your full name</label>
+        <input value={studentName} onChange={e => setStudentName(e.target.value)} placeholder="First and Last Name"
+          style={{ width: "100%", maxWidth: 340, padding: "14px 20px", fontSize: 16, fontWeight: 600, background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.12)", borderRadius: 12, color: "#fff", textAlign: "center", fontFamily: "'DM Sans',sans-serif" }} />
+      </div>
+      <button onClick={onNext} disabled={!studentName.trim()} style={{ ...nextBtnStyle, opacity: studentName.trim() ? 1 : 0.35, cursor: studentName.trim() ? "pointer" : "not-allowed" }}>Let's Go! →</button>
+    </div>
+  );
+}
+
+// ─── GENERIC MC SECTION ─────────────────────────────────────────────────────
+
+function MCSection({ onNext, score, setScore, scoreKey, questions, icon, title, subtitle, showExplanation, termField }) {
+  const [answers, setAnswers] = useState({});
+  const [revealed, setRevealed] = useState({});
+  const allDone = Object.keys(revealed).length === questions.length;
+
+  function select(qi, oi) { if (revealed[qi] !== undefined) return; setAnswers(a => ({ ...a, [qi]: oi })); }
+  function check(qi) { if (answers[qi] === undefined) return; setRevealed(r => ({ ...r, [qi]: true })); }
+
+  useEffect(() => {
+    if (allDone) {
+      const pts = questions.reduce((s, q, i) => s + (answers[i] === q.correct ? 1 : 0), 0);
+      setScore(sc => ({ ...sc, [scoreKey]: pts }));
+    }
+  }, [allDone]);
+
+  return (
+    <div style={{ animation: "fadeUp .5s ease" }}>
+      <SectionHeader icon={icon} title={title} subtitle={subtitle} />
+      {questions.map((q, qi) => (
+        <div key={qi} style={{ background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.06)", borderRadius: 14, padding: "18px 20px", marginBottom: 16, animation: `fadeUp .4s ease ${qi * 0.07}s both` }}>
+          {termField && <div style={{ fontSize: 11, color: C.blue, fontWeight: 800, textTransform: "uppercase", letterSpacing: ".08em", marginBottom: 4 }}>Term {qi + 1}</div>}
+          <div style={{ fontSize: termField ? 18 : 15, fontWeight: termField ? 800 : 700, color: "#fff", marginBottom: 12 }}>{termField ? q[termField] : q.question}</div>
+          {q.options.map((opt, oi) => (
+            <OptionButton key={oi} text={opt} selected={answers[qi] === oi} correct={oi === q.correct} revealed={!!revealed[qi]} onClick={() => select(qi, oi)} />
+          ))}
+          {!revealed[qi] && answers[qi] !== undefined && <button onClick={() => check(qi)} style={checkBtnStyle(C.blue)}>Check Answer</button>}
+          {revealed[qi] && answers[qi] !== q.correct && <div style={{ marginTop: 8, fontSize: 13, color: C.coral }}>Correct: <strong>{q.options[q.correct]}</strong></div>}
+          {revealed[qi] && showExplanation && q.explanation && <Callout color={answers[qi] === q.correct ? C.green : C.orange} style={{ marginTop: 10, marginBottom: 0 }}>{q.explanation}</Callout>}
+        </div>
+      ))}
+      {allDone && (
+        <div style={{ textAlign: "center", marginTop: 16, animation: "popIn .4s ease" }}>
+          <div style={{ color: C.green, fontSize: 15, fontWeight: 700, marginBottom: 14 }}>Section complete! {score[scoreKey] || 0}/{questions.length} correct</div>
+          <button onClick={onNext} style={nextBtnStyle}>Next Section →</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─── SECTION: IDENTIFY PROPORTIONS ──────────────────────────────────────────
+
+function IdentifySection({ onNext, score, setScore }) {
+  const [answers, setAnswers] = useState({});
+  const [checked, setChecked] = useState({});
+  const allChecked = Object.keys(checked).length === IDENTIFY_QUESTIONS.length;
+
+  function check(qi) { setChecked(c => ({ ...c, [qi]: true })); }
+
+  useEffect(() => {
+    if (allChecked) {
+      let pts = 0;
+      IDENTIFY_QUESTIONS.forEach((q, qi) => {
+        const a = answers[qi];
+        if ((a === "yes" && q.proportional) || (a === "no" && !q.proportional)) pts++;
+      });
+      setScore(sc => ({ ...sc, identify: pts }));
+    }
+  }, [allChecked]);
+
+  return (
+    <div style={{ animation: "fadeUp .5s ease" }}>
+      <SectionHeader icon="🔍" title="Section 3: Is It Proportional?" subtitle="Simplify both ratios. If they match, it's a proportion! Use the S.E.E. method." />
+      <Callout color={C.teal} title="S.E.E. Method">
+        <strong>S</strong>implify both ratios → <strong>E</strong>qual? Compare them → <strong>E</strong>xplain your answer
+      </Callout>
+
+      {IDENTIFY_QUESTIONS.map((q, qi) => {
+        const a = answers[qi];
+        const isCorrect = (a === "yes" && q.proportional) || (a === "no" && !q.proportional);
+        return (
+          <div key={qi} style={{ background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.06)", borderRadius: 14, padding: "18px 20px", marginBottom: 16, animation: `fadeUp .4s ease ${qi * 0.08}s both` }}>
+            <div style={{ fontSize: 11, color: C.teal, fontWeight: 800, textTransform: "uppercase", letterSpacing: ".08em", marginBottom: 10 }}>Pair {qi + 1}</div>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 20, marginBottom: 14 }}>
+              <FractionDisplay top={q.ratioA[0]} bottom={q.ratioA[1]} color={C.blue} size={26} />
+              <span style={{ fontSize: 22, fontWeight: 800, color: "rgba(255,255,255,0.3)" }}>?=</span>
+              <FractionDisplay top={q.ratioB[0]} bottom={q.ratioB[1]} color={C.orange} size={26} />
+            </div>
+            <div style={{ display: "flex", gap: 10, justifyContent: "center", marginBottom: 10 }}>
+              {["yes", "no"].map(opt => (
+                <button key={opt} onClick={() => !checked[qi] && setAnswers(aa => ({ ...aa, [qi]: opt }))} disabled={!!checked[qi]} style={{
+                  padding: "10px 28px", fontSize: 14, fontWeight: 800, borderRadius: 10, cursor: checked[qi] ? "default" : "pointer", textTransform: "uppercase", transition: "all .2s",
+                  background: a === opt ? (checked[qi] ? (isCorrect ? C.green + "30" : C.coral + "30") : C.blue + "20") : "rgba(255,255,255,0.04)",
+                  border: a === opt ? `2px solid ${checked[qi] ? (isCorrect ? C.green : C.coral) : C.blue}` : "1px solid rgba(255,255,255,0.1)",
+                  color: a === opt ? "#fff" : "rgba(255,255,255,0.5)",
+                }}>{opt === "yes" ? "✓ Yes" : "✗ No"}</button>
+              ))}
+            </div>
+            {!checked[qi] && a && <div style={{ textAlign: "center" }}><button onClick={() => check(qi)} style={checkBtnStyle(C.teal)}>Check</button></div>}
+            {checked[qi] && <Callout color={isCorrect ? C.green : C.coral} style={{ marginTop: 8, marginBottom: 0 }}>{isCorrect ? "✓ Correct! " : "✗ Incorrect. "}{q.explanation}</Callout>}
+          </div>
+        );
+      })}
+      {allChecked && (
+        <div style={{ textAlign: "center", marginTop: 16, animation: "popIn .4s ease" }}>
+          <div style={{ color: C.green, fontSize: 15, fontWeight: 700, marginBottom: 14 }}>Section complete! {score.identify || 0}/{IDENTIFY_QUESTIONS.length} correct</div>
+          <button onClick={onNext} style={nextBtnStyle}>Next Section →</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─── SECTION: CROSS PRODUCTS ────────────────────────────────────────────────
+
+function CrossProductSection({ onNext, score, setScore }) {
+  const [answers, setAnswers] = useState({});
+  const [checked, setChecked] = useState({});
+  const allChecked = Object.keys(checked).length === CROSS_PRODUCT_QUESTIONS.length;
+
+  function check(qi) { setChecked(c => ({ ...c, [qi]: true })); }
+
+  useEffect(() => {
+    if (allChecked) {
+      let pts = 0;
+      CROSS_PRODUCT_QUESTIONS.forEach((q, qi) => {
+        const cp1 = parseInt(answers[`${qi}-cp1`] || "");
+        const cp2 = parseInt(answers[`${qi}-cp2`] || "");
+        const ans = answers[`${qi}-ans`];
+        if (cp1 === q.crossA && cp2 === q.crossB && ((ans === "yes" && q.proportional) || (ans === "no" && !q.proportional))) pts++;
+      });
+      setScore(sc => ({ ...sc, crossproduct: pts }));
+    }
+  }, [allChecked]);
+
+  return (
+    <div style={{ animation: "fadeUp .5s ease" }}>
+      <SectionHeader icon="✕" title="Section 4: Cross Products" subtitle="Multiply diagonally. If both cross products are equal → proportion!" />
+      <Callout color={C.blue} title="How it works">
+        For a/b = c/d → check if <strong style={{ color: C.blue }}>a × d</strong> equals <strong style={{ color: C.orange }}>b × c</strong>
+      </Callout>
+
+      {CROSS_PRODUCT_QUESTIONS.map((q, qi) => {
+        const cp1 = parseInt(answers[`${qi}-cp1`] || "");
+        const cp2 = parseInt(answers[`${qi}-cp2`] || "");
+        const ans = answers[`${qi}-ans`];
+        const allCorrect = cp1 === q.crossA && cp2 === q.crossB && ((ans === "yes" && q.proportional) || (ans === "no" && !q.proportional));
+        return (
+          <div key={qi} style={{ background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.06)", borderRadius: 14, padding: "18px 20px", marginBottom: 16, animation: `fadeUp .4s ease ${qi * 0.08}s both` }}>
+            <div style={{ fontSize: 11, color: C.orange, fontWeight: 800, textTransform: "uppercase", letterSpacing: ".08em", marginBottom: 10 }}>Problem {qi + 1}</div>
+            <div style={{ display: "flex", justifyContent: "center", marginBottom: 14 }}>
+              <CrossProductVisual a={q.ratioA[0]} b={q.ratioA[1]} cc={q.ratioB[0]} d={q.ratioB[1]} showResult={!!checked[qi]} proportional={q.proportional} />
+            </div>
+            <div style={{ display: "flex", gap: 14, flexWrap: "wrap", marginTop: 10, alignItems: "flex-end" }}>
+              <div>
+                <div style={{ fontSize: 10, color: C.blue, fontWeight: 700, marginBottom: 3 }}>{q.ratioA[0]} × {q.ratioB[1]} =</div>
+                <input value={answers[`${qi}-cp1`] || ""} onChange={e => setAnswers(a => ({ ...a, [`${qi}-cp1`]: e.target.value }))} disabled={!!checked[qi]}
+                  style={{ ...inputStyle, width: 80, borderColor: checked[qi] ? (cp1 === q.crossA ? C.green : C.coral) : "rgba(255,255,255,0.15)" }} />
+              </div>
+              <div>
+                <div style={{ fontSize: 10, color: C.orange, fontWeight: 700, marginBottom: 3 }}>{q.ratioA[1]} × {q.ratioB[0]} =</div>
+                <input value={answers[`${qi}-cp2`] || ""} onChange={e => setAnswers(a => ({ ...a, [`${qi}-cp2`]: e.target.value }))} disabled={!!checked[qi]}
+                  style={{ ...inputStyle, width: 80, borderColor: checked[qi] ? (cp2 === q.crossB ? C.green : C.coral) : "rgba(255,255,255,0.15)" }} />
+              </div>
+              <div>
+                <div style={{ fontSize: 10, color: "rgba(255,255,255,0.4)", fontWeight: 700, marginBottom: 3 }}>Proportional?</div>
+                <div style={{ display: "flex", gap: 6 }}>
+                  {["yes", "no"].map(opt => (
+                    <button key={opt} onClick={() => !checked[qi] && setAnswers(a => ({ ...a, [`${qi}-ans`]: opt }))} disabled={!!checked[qi]} style={{
+                      padding: "8px 14px", fontSize: 12, fontWeight: 700, borderRadius: 8, cursor: checked[qi] ? "default" : "pointer",
+                      background: ans === opt ? C.blue + "20" : "rgba(255,255,255,0.04)",
+                      border: ans === opt ? `1px solid ${C.blue}` : "1px solid rgba(255,255,255,0.1)",
+                      color: ans === opt ? "#fff" : "rgba(255,255,255,0.5)",
+                    }}>{opt === "yes" ? "Yes" : "No"}</button>
+                  ))}
+                </div>
+              </div>
+            </div>
+            {!checked[qi] && answers[`${qi}-cp1`] && answers[`${qi}-cp2`] && answers[`${qi}-ans`] && <button onClick={() => check(qi)} style={checkBtnStyle(C.orange)}>Check</button>}
+            {checked[qi] && !allCorrect && <div style={{ marginTop: 8, fontSize: 13, color: C.coral }}>Correct: {q.ratioA[0]}×{q.ratioB[1]}=<strong>{q.crossA}</strong>, {q.ratioA[1]}×{q.ratioB[0]}=<strong>{q.crossB}</strong> → <strong>{q.proportional ? "Yes" : "No"}</strong></div>}
+          </div>
+        );
+      })}
+      {allChecked && (
+        <div style={{ textAlign: "center", marginTop: 16, animation: "popIn .4s ease" }}>
+          <div style={{ color: C.green, fontSize: 15, fontWeight: 700, marginBottom: 14 }}>Section complete! {score.crossproduct || 0}/{CROSS_PRODUCT_QUESTIONS.length} correct</div>
+          <button onClick={onNext} style={nextBtnStyle}>Next Section →</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─── SECTION: SOLVE PROPORTIONS ─────────────────────────────────────────────
+
+function SolveSection({ onNext, score, setScore }) {
+  const [answers, setAnswers] = useState({});
+  const [checked, setChecked] = useState({});
+  const allChecked = Object.keys(checked).length === SOLVE_PROPORTIONS.length;
+  function check(qi) { setChecked(c => ({ ...c, [qi]: true })); }
+  useEffect(() => {
+    if (allChecked) {
+      let pts = 0;
+      SOLVE_PROPORTIONS.forEach((p, qi) => { if (parseFloat(answers[qi] || "") === p.answer) pts++; });
+      setScore(sc => ({ ...sc, solve: pts }));
+    }
+  }, [allChecked]);
+
+  return (
+    <div style={{ animation: "fadeUp .5s ease" }}>
+      <SectionHeader icon="🧮" title="Section 5: Solve Proportions (S.C.A.N.)" subtitle="Find the missing number. Cross multiply, then divide!" />
+      <Callout color={C.blue} title="S.C.A.N. Steps">
+        <strong>S</strong>et up → <strong>C</strong>ross multiply → <strong>A</strong>nswer (divide) → <strong>N</strong>ame with units
+      </Callout>
+      {SOLVE_PROPORTIONS.map((p, qi) => {
+        const userAns = parseFloat(answers[qi] || "");
+        const isCorrect = userAns === p.answer;
+        return (
+          <div key={qi} style={{ background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.06)", borderRadius: 14, padding: "18px 20px", marginBottom: 16, animation: `fadeUp .4s ease ${qi * 0.08}s both` }}>
+            <div style={{ fontSize: 11, color: C.blue, fontWeight: 800, textTransform: "uppercase", letterSpacing: ".08em", marginBottom: 10 }}>Problem {qi + 1}</div>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 16, marginBottom: 14 }}>
+              <FractionDisplay top={p.a} bottom={p.b} color={C.blue} size={28} />
+              <span style={{ fontSize: 24, fontWeight: 800, color: "rgba(255,255,255,0.4)" }}>=</span>
+              <FractionDisplay top="n" bottom={p.d} color={C.orange} size={28} />
+            </div>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 10 }}>
+              <span style={{ fontSize: 14, fontWeight: 700, color: "rgba(255,255,255,0.6)" }}>n =</span>
+              <input value={answers[qi] || ""} onChange={e => setAnswers(a => ({ ...a, [qi]: e.target.value }))} disabled={!!checked[qi]} placeholder="?"
+                style={{ ...inputStyle, borderColor: checked[qi] ? (isCorrect ? C.green : C.coral) : "rgba(255,255,255,0.15)" }} />
+            </div>
+            {!checked[qi] && answers[qi] && <div style={{ textAlign: "center" }}><button onClick={() => check(qi)} style={checkBtnStyle(C.blue)}>Check</button></div>}
+            {checked[qi] && <Callout color={isCorrect ? C.green : C.coral} style={{ marginTop: 10, marginBottom: 0 }}>{isCorrect ? "✓ Correct! " : `✗ Answer: ${p.answer}. `}<span style={{ color: "rgba(255,255,255,0.6)" }}>{p.work}</span></Callout>}
+          </div>
+        );
+      })}
+      {allChecked && (
+        <div style={{ textAlign: "center", marginTop: 16, animation: "popIn .4s ease" }}>
+          <div style={{ color: C.green, fontSize: 15, fontWeight: 700, marginBottom: 14 }}>Section complete! {score.solve || 0}/{SOLVE_PROPORTIONS.length} correct</div>
+          <button onClick={onNext} style={nextBtnStyle}>Next Section →</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─── SECTION: SCALE FACTORS ─────────────────────────────────────────────────
+
+function ScaleFactorSection({ onNext, score, setScore }) {
+  const [answers, setAnswers] = useState({});
+  const [checked, setChecked] = useState({});
+  const allChecked = Object.keys(checked).length === SCALE_FACTOR_QUESTIONS.length;
+  function check(qi) { setChecked(c => ({ ...c, [qi]: true })); }
+  useEffect(() => {
+    if (allChecked) {
+      let pts = 0;
+      SCALE_FACTOR_QUESTIONS.forEach((q, qi) => {
+        if (parseInt(answers[`${qi}-f`] || "") === q.factor && parseInt(answers[`${qi}-m`] || "") === q.answer) pts++;
+      });
+      setScore(sc => ({ ...sc, scalefactor: pts }));
+    }
+  }, [allChecked]);
+
+  return (
+    <div style={{ animation: "fadeUp .5s ease" }}>
+      <SectionHeader icon="🔢" title="Section 6: Scale Factor Shortcut" subtitle="Find the number BOTH parts were multiplied by, then use it to find the missing value." />
+      <Callout color={C.teal} title="Key Idea">
+        Multiply the top AND bottom by the <strong>same number</strong> (the scale factor) to get an equivalent ratio.
+      </Callout>
+      {SCALE_FACTOR_QUESTIONS.map((q, qi) => {
+        const facAns = parseInt(answers[`${qi}-f`] || "");
+        const misAns = parseInt(answers[`${qi}-m`] || "");
+        const isCorrect = facAns === q.factor && misAns === q.answer;
+        const unknownIsTop = q.to[0] === "?";
+        return (
+          <div key={qi} style={{ background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.06)", borderRadius: 14, padding: "18px 20px", marginBottom: 16, animation: `fadeUp .4s ease ${qi * 0.08}s both` }}>
+            <div style={{ fontSize: 11, color: C.teal, fontWeight: 800, textTransform: "uppercase", letterSpacing: ".08em", marginBottom: 12 }}>Problem {qi + 1}</div>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 20, marginBottom: 14 }}>
+              <FractionDisplay top={q.from[0]} bottom={q.from[1]} color={C.blue} size={26} />
+              <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
+                <span style={{ fontSize: 12, color: C.teal, fontWeight: 700 }}>× ?</span>
+                <span style={{ fontSize: 18, color: "rgba(255,255,255,0.3)" }}>→</span>
+              </div>
+              <FractionDisplay top={unknownIsTop ? "?" : q.to[0]} bottom={unknownIsTop ? q.to[1] : "?"} color={C.orange} size={26} />
+            </div>
+            <div style={{ display: "flex", gap: 16, justifyContent: "center", flexWrap: "wrap" }}>
+              <div>
+                <div style={{ fontSize: 10, color: C.teal, fontWeight: 700, marginBottom: 3 }}>Scale factor (×)</div>
+                <input value={answers[`${qi}-f`] || ""} onChange={e => setAnswers(a => ({ ...a, [`${qi}-f`]: e.target.value }))} disabled={!!checked[qi]}
+                  style={{ ...inputStyle, width: 70, borderColor: checked[qi] ? (facAns === q.factor ? C.green : C.coral) : "rgba(255,255,255,0.15)" }} />
+              </div>
+              <div>
+                <div style={{ fontSize: 10, color: C.orange, fontWeight: 700, marginBottom: 3 }}>Missing value</div>
+                <input value={answers[`${qi}-m`] || ""} onChange={e => setAnswers(a => ({ ...a, [`${qi}-m`]: e.target.value }))} disabled={!!checked[qi]}
+                  style={{ ...inputStyle, width: 70, borderColor: checked[qi] ? (misAns === q.answer ? C.green : C.coral) : "rgba(255,255,255,0.15)" }} />
+              </div>
+            </div>
+            {!checked[qi] && answers[`${qi}-f`] && answers[`${qi}-m`] && <div style={{ textAlign: "center" }}><button onClick={() => check(qi)} style={checkBtnStyle(C.teal)}>Check</button></div>}
+            {checked[qi] && <Callout color={isCorrect ? C.green : C.coral} style={{ marginTop: 10, marginBottom: 0 }}>{isCorrect ? "✓ " : "✗ "}{q.explanation}</Callout>}
+          </div>
+        );
+      })}
+      {allChecked && (
+        <div style={{ textAlign: "center", marginTop: 16, animation: "popIn .4s ease" }}>
+          <div style={{ color: C.green, fontSize: 15, fontWeight: 700, marginBottom: 14 }}>Section complete! {score.scalefactor || 0}/{SCALE_FACTOR_QUESTIONS.length} correct</div>
+          <button onClick={onNext} style={nextBtnStyle}>Next Section →</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─── SECTION: REAL WORLD ────────────────────────────────────────────────────
+
+function RealWorldSection({ onNext, score, setScore }) {
+  const [answers, setAnswers] = useState({});
+  const [checked, setChecked] = useState({});
+  const allChecked = Object.keys(checked).length === REALWORLD_PROBLEMS.length;
+  function check(qi) { setChecked(c => ({ ...c, [qi]: true })); }
+  useEffect(() => {
+    if (allChecked) {
+      let pts = 0;
+      REALWORLD_PROBLEMS.forEach((p, qi) => { if (parseFloat(answers[qi] || "") === parseFloat(p.answer)) pts++; });
+      setScore(sc => ({ ...sc, realworld: pts }));
+    }
+  }, [allChecked]);
+
+  return (
+    <div style={{ animation: "fadeUp .5s ease" }}>
+      <SectionHeader icon="🌍" title="Section 7: Real-World Proportions" subtitle="Set up a proportion from the word problem, then solve using S.C.A.N." />
+      {REALWORLD_PROBLEMS.map((p, qi) => {
+        const isCorrect = parseFloat(answers[qi] || "") === parseFloat(p.answer);
+        return (
+          <div key={qi} style={{ background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.06)", borderRadius: 14, padding: "18px 20px", marginBottom: 18, animation: `fadeUp .4s ease ${qi * 0.1}s both` }}>
+            <div style={{ display: "flex", gap: 12, alignItems: "flex-start", marginBottom: 12 }}>
+              <span style={{ fontSize: 32, lineHeight: 1 }}>{p.icon}</span>
+              <div style={{ fontSize: 15, fontWeight: 700, color: "#fff" }}>{p.scenario}</div>
+            </div>
+            <div style={{ display: "flex", gap: 10, alignItems: "center", justifyContent: "center" }}>
+              <span style={{ fontSize: 14, fontWeight: 700, color: "rgba(255,255,255,0.6)" }}>n =</span>
+              <input value={answers[qi] || ""} onChange={e => setAnswers(a => ({ ...a, [qi]: e.target.value }))} disabled={!!checked[qi]} placeholder="?"
+                style={{ ...inputStyle, borderColor: checked[qi] ? (isCorrect ? C.green : C.coral) : "rgba(255,255,255,0.15)" }} />
+              <span style={{ fontSize: 13, color: "rgba(255,255,255,0.4)" }}>{p.unit}</span>
+            </div>
+            {!checked[qi] && answers[qi] && <div style={{ textAlign: "center" }}><button onClick={() => check(qi)} style={checkBtnStyle(C.blue)}>Check</button></div>}
+            {checked[qi] && <Callout color={isCorrect ? C.green : C.coral} style={{ marginTop: 10, marginBottom: 0 }}>{isCorrect ? `✓ Correct! ${p.answer} ${p.unit}` : `✗ Answer: ${p.answer} ${p.unit}`}<br /><span style={{ color: "rgba(255,255,255,0.5)", fontSize: 12 }}>{p.work}</span></Callout>}
+          </div>
+        );
+      })}
+      {allChecked && (
+        <div style={{ textAlign: "center", marginTop: 16, animation: "popIn .4s ease" }}>
+          <div style={{ color: C.green, fontSize: 15, fontWeight: 700, marginBottom: 14 }}>Section complete! {score.realworld || 0}/{REALWORLD_PROBLEMS.length} correct</div>
+          <button onClick={onNext} style={nextBtnStyle}>Next Section →</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─── SECTION: EXIT TICKET ───────────────────────────────────────────────────
+
+function ExitTicketSection({ onNext, score, setScore }) {
+  const [answers, setAnswers] = useState({});
+  const [checked, setChecked] = useState(false);
+  function doCheck() {
+    setChecked(true);
+    let pts = 0;
+    EXIT_TICKET.forEach((q, qi) => {
+      if (q.type === "mc") { if (answers[qi] === q.correct) pts++; }
+      else { if ((answers[`fill-${qi}`] || "").trim() === q.answer) pts++; }
+    });
+    setScore(sc => ({ ...sc, exit: pts }));
+  }
+  const allAnswered = EXIT_TICKET.every((q, qi) => q.type === "mc" ? answers[qi] !== undefined : (answers[`fill-${qi}`] || "").trim() !== "");
+
+  return (
+    <div style={{ animation: "fadeUp .5s ease" }}>
+      <SectionHeader icon="🎫" title="Exit Ticket" subtitle="Final check! Answer ALL questions then submit. One chance only." />
+      <Callout color={C.coral} title="Important">Answer every question before submitting. You cannot change answers after!</Callout>
+      {EXIT_TICKET.map((q, qi) => (
+        <div key={qi} style={{ background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.06)", borderRadius: 14, padding: "18px 20px", marginBottom: 16, animation: `fadeUp .4s ease ${qi * 0.08}s both` }}>
+          <div style={{ fontSize: 11, color: C.teal, fontWeight: 800, textTransform: "uppercase", letterSpacing: ".08em", marginBottom: 4 }}>Question {qi + 1}</div>
+          <div style={{ fontSize: 15, fontWeight: 700, color: "#fff", marginBottom: 12 }}>{q.question}</div>
+          {q.type === "mc" && q.options.map((opt, oi) => (
+            <OptionButton key={oi} text={opt} selected={answers[qi] === oi} correct={oi === q.correct} revealed={checked} onClick={() => !checked && setAnswers(a => ({ ...a, [qi]: oi }))} />
+          ))}
+          {q.type === "fill" && (
+            <div>
+              <input value={answers[`fill-${qi}`] || ""} onChange={e => setAnswers(a => ({ ...a, [`fill-${qi}`]: e.target.value }))} disabled={checked} placeholder="Type your answer"
+                style={{ ...inputStyle, width: 160, borderColor: checked ? ((answers[`fill-${qi}`] || "").trim() === q.answer ? C.green : C.coral) : "rgba(255,255,255,0.15)" }} />
+              {checked && (answers[`fill-${qi}`] || "").trim() !== q.answer && <div style={{ marginTop: 6, fontSize: 13, color: C.coral }}>Correct: <strong>{q.answer}</strong></div>}
+            </div>
+          )}
+        </div>
+      ))}
+      {!checked && <div style={{ textAlign: "center", marginTop: 16 }}><button onClick={doCheck} disabled={!allAnswered} style={{ ...nextBtnStyle, opacity: allAnswered ? 1 : 0.35, cursor: allAnswered ? "pointer" : "not-allowed" }}>Submit Exit Ticket</button></div>}
+      {checked && (
+        <div style={{ textAlign: "center", marginTop: 16, animation: "popIn .4s ease" }}>
+          <div style={{ color: C.green, fontSize: 15, fontWeight: 700, marginBottom: 14 }}>Exit ticket submitted! {score.exit || 0}/{EXIT_TICKET.length} correct</div>
+          <button onClick={onNext} style={nextBtnStyle}>See My Results →</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─── RESULTS ────────────────────────────────────────────────────────────────
+
+function ResultsSection({ score, studentName, onRestart }) {
+  const [copied, setCopied] = useState(false);
+  const sections = [
+    { key: "warmup", label: "Warm Up", total: WARMUP_QUESTIONS.length, icon: "🔥" },
+    { key: "vocab", label: "Vocabulary", total: VOCAB_QUESTIONS.length, icon: "📖" },
+    { key: "identify", label: "Identify Proportions", total: IDENTIFY_QUESTIONS.length, icon: "🔍" },
+    { key: "crossproduct", label: "Cross Products", total: CROSS_PRODUCT_QUESTIONS.length, icon: "✕" },
+    { key: "solve", label: "Solve Proportions", total: SOLVE_PROPORTIONS.length, icon: "🧮" },
+    { key: "scalefactor", label: "Scale Factors", total: SCALE_FACTOR_QUESTIONS.length, icon: "🔢" },
+    { key: "realworld", label: "Real World", total: REALWORLD_PROBLEMS.length, icon: "🌍" },
+    { key: "mixed", label: "Mixed Practice", total: MIXED_PRACTICE.length, icon: "🔥" },
+    { key: "exit", label: "Exit Ticket", total: EXIT_TICKET.length, icon: "🎫" },
+  ];
+  const totalPts = sections.reduce((s, sec) => s + (score[sec.key] || 0), 0);
+  const totalMax = sections.reduce((s, sec) => s + sec.total, 0);
+  const pct = Math.round((totalPts / totalMax) * 100);
+  const code = generateCode(studentName, score);
+  let grade = "Keep Practicing!", gradeColor = C.coral, emoji = "💪";
+  if (pct >= 90) { grade = "Proportion Pro!"; gradeColor = C.green; emoji = "🏆"; }
+  else if (pct >= 75) { grade = "Great Job!"; gradeColor = C.blue; emoji = "⭐"; }
+  else if (pct >= 60) { grade = "Good Effort!"; gradeColor = C.gold; emoji = "👍"; }
+
+  function copyResults() {
+    const lines = [`PROPORTIONS — LESSON 2 WORKSHEET RESULTS`, `Student: ${studentName}`, `Date: ${new Date().toLocaleDateString()}`, `Code: ${code}`, ``, `Overall: ${totalPts}/${totalMax} (${pct}%)`, `Grade: ${grade}`, ``, `SECTION BREAKDOWN:`, ...sections.map(s => `  ${s.label}: ${score[s.key] || 0}/${s.total}`)];
+    navigator.clipboard.writeText(lines.join("\n")).then(() => setCopied(true));
+    setTimeout(() => setCopied(false), 2500);
+  }
+
+  return (
+    <div style={{ textAlign: "center", maxWidth: 540, margin: "0 auto", animation: "fadeUp .6s ease" }}>
+      <div style={{ fontSize: 56, marginBottom: 8, animation: "float 3s ease-in-out infinite" }}>{emoji}</div>
+      <h2 style={{ fontSize: 28, fontWeight: 900, color: gradeColor, marginBottom: 4 }}>{grade}</h2>
+      <div style={{ fontSize: 15, color: "rgba(255,255,255,0.5)", marginBottom: 24 }}>{studentName}'s Results</div>
+      <div style={{ position: "relative", width: 170, height: 170, margin: "0 auto 28px" }}>
+        <svg viewBox="0 0 170 170" style={{ transform: "rotate(-90deg)" }}>
+          <circle cx="85" cy="85" r="72" fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth="12" />
+          <circle cx="85" cy="85" r="72" fill="none" stroke={gradeColor} strokeWidth="12" strokeDasharray={(pct / 100) * 452 + " 452"} strokeLinecap="round" style={{ transition: "stroke-dasharray 1.2s ease" }} />
+        </svg>
+        <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }}>
+          <div style={{ fontSize: 38, fontWeight: 900, color: "#fff" }}>{pct}%</div>
+          <div style={{ fontSize: 13, color: "rgba(255,255,255,0.4)" }}>{totalPts}/{totalMax}</div>
+        </div>
+      </div>
+      <div style={{ textAlign: "left", marginBottom: 24 }}>
+        {sections.map((sec, si) => {
+          const pts = score[sec.key] || 0;
+          const p = sec.total > 0 ? Math.round((pts / sec.total) * 100) : 0;
+          return (
+            <div key={sec.key} style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 14px", background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.06)", borderRadius: 10, marginBottom: 8, animation: `fadeUp .3s ease ${si * 0.05}s both` }}>
+              <span style={{ fontSize: 18 }}>{sec.icon}</span>
+              <span style={{ flex: 1, fontSize: 13, color: "rgba(255,255,255,0.75)", fontWeight: 600 }}>{sec.label}</span>
+              <div style={{ width: 80, height: 6, background: "rgba(255,255,255,0.06)", borderRadius: 999, overflow: "hidden" }}>
+                <div style={{ width: p + "%", height: "100%", background: p === 100 ? C.green : p >= 60 ? C.blue : C.coral, borderRadius: 999, transition: "width .6s" }} />
+              </div>
+              <span style={{ fontSize: 13, fontWeight: 700, color: "#fff", minWidth: 44, textAlign: "right", fontFamily: "'JetBrains Mono',monospace" }}>{pts}/{sec.total}</span>
+            </div>
+          );
+        })}
+      </div>
+      <div style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 14, padding: "20px", marginBottom: 20 }}>
+        <div style={{ fontSize: 11, fontWeight: 800, color: C.orange, textTransform: "uppercase", letterSpacing: ".08em", marginBottom: 8 }}>Your Completion Code</div>
+        <div style={{ fontSize: 26, fontWeight: 900, fontFamily: "'JetBrains Mono',monospace", color: "#fff", letterSpacing: ".1em", marginBottom: 12 }}>{code}</div>
+        <div style={{ fontSize: 12, color: "rgba(255,255,255,0.4)", marginBottom: 14 }}>Share this code with Mr. Omar or copy your full results below.</div>
+        <button onClick={copyResults} style={{ padding: "10px 28px", fontSize: 13, fontWeight: 700, border: `1px solid ${C.teal}`, borderRadius: 999, background: copied ? `${C.green}20` : "transparent", color: copied ? C.green : C.teal, cursor: "pointer", transition: "all .3s" }}>
+          {copied ? "✓ Copied to Clipboard!" : "📋 Copy Full Results"}
+        </button>
+      </div>
+      <button onClick={onRestart} style={{ padding: "12px 36px", fontSize: 14, fontWeight: 700, border: "1px solid rgba(255,255,255,0.12)", borderRadius: 999, background: "transparent", color: "rgba(255,255,255,0.5)", cursor: "pointer" }}>↻ Try Again</button>
+    </div>
+  );
+}
+
+// ─── APP ────────────────────────────────────────────────────────────────────
+
+function App() {
+  const [section, setSection] = useState(0);
+  const [studentName, setStudentName] = useState("");
+  const [score, setScore] = useState({ warmup: 0, vocab: 0, identify: 0, crossproduct: 0, solve: 0, scalefactor: 0, realworld: 0, mixed: 0, exit: 0 });
+  const next = () => setSection(s => Math.min(s + 1, SECTIONS.length - 1));
+  const restart = () => { setSection(0); setScore({ warmup: 0, vocab: 0, identify: 0, crossproduct: 0, solve: 0, scalefactor: 0, realworld: 0, mixed: 0, exit: 0 }); };
+  useEffect(() => { const el = document.getElementById("ws-top"); if (el) el.scrollIntoView({ behavior: "smooth" }); }, [section]);
+
+  return (
+    <div id="ws-top" style={{ maxWidth: 680, margin: "0 auto", padding: "32px 20px 60px" }}>
+      {section > 0 && section < SECTIONS.length - 1 && (
+        <div style={{ marginBottom: 20 }}>
+          <SectionNav idx={section} onNav={setSection} />
+          <div style={{ marginTop: 8 }}><ProgressBar current={section} total={SECTIONS.length} /></div>
+        </div>
+      )}
+      {section === 0 && <Welcome onNext={next} studentName={studentName} setStudentName={setStudentName} />}
+      {section === 1 && <MCSection onNext={next} score={score} setScore={setScore} scoreKey="warmup" questions={WARMUP_QUESTIONS} icon="🔥" title="Section 1: Warm Up (Do Now)" subtitle="Quick review from Lesson 1 — connecting to today's topic." showExplanation termField={null} />}
+      {section === 2 && <MCSection onNext={next} score={score} setScore={setScore} scoreKey="vocab" questions={VOCAB_QUESTIONS} icon="📖" title="Section 2: Vocabulary" subtitle="Match each new term to its definition." termField="term" />}
+      {section === 3 && <IdentifySection onNext={next} score={score} setScore={setScore} />}
+      {section === 4 && <CrossProductSection onNext={next} score={score} setScore={setScore} />}
+      {section === 5 && <SolveSection onNext={next} score={score} setScore={setScore} />}
+      {section === 6 && <ScaleFactorSection onNext={next} score={score} setScore={setScore} />}
+      {section === 7 && <RealWorldSection onNext={next} score={score} setScore={setScore} />}
+      {section === 8 && <MCSection onNext={next} score={score} setScore={setScore} scoreKey="mixed" questions={MIXED_PRACTICE} icon="🔥" title="Section 8: Mixed Practice" subtitle="Everything combined! Show what you know." showExplanation={false} />}
+      {section === 9 && <ExitTicketSection onNext={next} score={score} setScore={setScore} />}
+      {section === 10 && <ResultsSection score={score} studentName={studentName} onRestart={restart} />}
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>
